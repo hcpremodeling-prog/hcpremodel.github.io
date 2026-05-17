@@ -1304,10 +1304,10 @@ footer {
 <section class="estimate" id="estimate">
   <div class="estimate-inner">
     <div class="estimate-header">
-      <p class="section-label">Click Through Estimator</p>
-      <h2 class="section-title">Snap. Tap.<br><em>Get Your Quote.</em></h2>
+      <p class="section-label">60-Minute Quote Promise</p>
+      <h2 class="section-title">Snap. Tap.<br><em>Request Your Quote.</em></h2>
       <div class="divider" style="margin-left:auto;margin-right:auto;"></div>
-      <p class="section-desc" style="margin:0 auto 1rem;">Pick your project, tap the work you want done, add photos, and the tool prices it out using HCP Remodeling's in-house pricing. Labor is quoted as a lump sum. Materials are itemized. No surprise markups.</p>
+      <p class="section-desc" style="margin:0 auto 1rem;">Pick your project, tap the work you want done, add photos with optional measurements, and send it to HCP Remodeling. You will receive a detailed quote within 60 minutes during business hours.</p>
     </div>
 
     <div class="wiz-steps" id="wizSteps">
@@ -1315,7 +1315,7 @@ footer {
       <div class="wiz-step" data-step="2"><span class="dot">2</span><span class="label">Scope</span></div>
       <div class="wiz-step" data-step="3"><span class="dot">3</span><span class="label">Photos</span></div>
       <div class="wiz-step" data-step="4"><span class="dot">4</span><span class="label">Site</span></div>
-      <div class="wiz-step" data-step="5"><span class="dot">5</span><span class="label">Estimate</span></div>
+      <div class="wiz-step" data-step="5"><span class="dot">5</span><span class="label">Review</span></div>
     </div>
 
     <div class="wiz-panel active" data-panel="1">
@@ -1328,7 +1328,7 @@ footer {
     </div>
 
     <div class="wiz-panel" data-panel="2">
-      <p class="wiz-hint">Tap each line that applies and adjust quantities. Prep work and cleanup are added to every group automatically. Skip anything you are unsure about, Benny will confirm on review.</p>
+      <p class="wiz-hint">Tap each line that applies and adjust the quantities you know. Skip anything you are unsure about. Add notes for Benny in the next step.</p>
       <div id="scopeWrap"></div>
       <div class="wiz-actions">
         <button class="wiz-btn ghost" data-back="1">Back</button>
@@ -1337,7 +1337,7 @@ footer {
     </div>
 
     <div class="wiz-panel" data-panel="3">
-      <p class="wiz-hint">Upload or snap photos of the work area. Tap "Measure" on any photo to convert a known reference (tape measure, dollar bill, ruler, door) into real world dimensions you can use in the estimate.</p>
+      <p class="wiz-hint">Upload or snap photos of the work area. Tap "Measure" on any photo to convert a known reference (tape measure, dollar bill, ruler, door) into real world dimensions Benny can use when he prepares your quote.</p>
 
       <label class="photo-drop" id="photoDrop">
         <span class="photo-cta">Take or Upload Photos</span>
@@ -1355,7 +1355,7 @@ footer {
     </div>
 
     <div class="wiz-panel" data-panel="4">
-      <p class="wiz-hint">Site address drives the sales tax rate. Houston metro defaults to 8.25% on materials. Labor is not taxed.</p>
+      <p class="wiz-hint">Tell us how to reach you and where the work is. We use the site address to schedule and dispatch.</p>
       <div class="form-grid">
         <div class="form-field">
           <label for="fldName">Your name</label>
@@ -1393,7 +1393,7 @@ footer {
       </div>
       <div class="wiz-actions">
         <button class="wiz-btn ghost" data-back="3">Back</button>
-        <button class="wiz-btn" id="next4">Generate Estimate</button>
+        <button class="wiz-btn" id="next4">Review and Send</button>
       </div>
     </div>
 
@@ -1404,6 +1404,17 @@ footer {
         <button class="wiz-btn ghost" id="restart">Start over</button>
       </div>
     </div>
+
+    <div class="wiz-panel" data-panel="6">
+      <div class="result-card" style="text-align:center;padding:2.5rem 1.5rem;">
+        <div class="result-card-title" style="font-size:1.5rem;">Thank you. Your project is on its way to HCP.</div>
+        <p style="font-size:1rem;color:var(--text);margin-bottom:.85rem;">You will receive a detailed quote within 60 minutes during business hours, Monday through Friday 8 AM to 6 PM Central.</p>
+        <p style="font-size:.9rem;color:var(--muted);margin-bottom:1.5rem;">If your project is urgent or you submitted outside business hours, call Benny directly at <a href="tel:+18325588658" style="color:var(--teal);">(832) 558-8658</a>.</p>
+        <button type="button" class="wiz-btn" id="thankRestart">Start another estimate</button>
+      </div>
+    </div>
+
+    <form id="intakeForm" method="POST" enctype="multipart/form-data" style="display:none;" target="_self"></form>
 
   </div>
 </section>
@@ -1488,22 +1499,14 @@ footer {
   });
 
   // ==========================================
-  // HCP click-through estimator
-  // Rules: $115/hr flat labor, 5% labor markup, 10% materials markup,
-  // 8.25% materials-only sales tax (Houston metro default).
-  // Prep work and cleanup forced into every scope group.
-  // Labor shown to client as a lump sum, no hourly rate exposed.
-  // No subcontractor language. All work in-house.
+  // HCP client project intake (Tool 2 v0)
+  // This is intake only. The client never sees a price. Pricing lives in
+  // Tool 1 (walkthrough estimator). Submission posts to FORM_ENDPOINT
+  // which forwards scope, photos, and measurements to Benny by email.
+  // On the very first submission, FormSubmit emails Benny a one-time
+  // verification link he must click to activate forwarding.
   // ==========================================
-  const HCP_RULES = {
-    laborRate: 115,
-    laborMarkup: 0.05,
-    materialsMarkup: 0.10,
-    materialsTaxByZip: { default: 0.0825 },
-    prepDefault:    { labor: 1.5, materials: 25 },
-    cleanupDefault: { labor: 1.0, materials: 15 },
-    finalCleanup:   { labor: 4.0, materials: 75 },
-  };
+  const FORM_ENDPOINT = 'https://formsubmit.co/Hcpremodeling@gmail.com';
   const HCP_BIZ = {
     name: 'HCP Remodeling',
     legal: 'Home Crashpad LLC',
@@ -1589,7 +1592,7 @@ footer {
     scope: {},
     photos: [],
     client: { name:'', phone:'', email:'', address:'', zip:'77345', timeline:'1_3_months', notes:'' },
-    estimate: null,
+    package: null,
   };
 
   const $  = (sel, root=document) => root.querySelector(sel);
@@ -1606,6 +1609,8 @@ footer {
       s.classList.toggle('active', i === n);
       s.classList.toggle('done', i < n);
     });
+    const ws = $('#wizSteps');
+    if (ws) ws.style.display = n === 6 ? 'none' : '';
     document.getElementById('estimate').scrollIntoView({ behavior:'smooth', block:'start' });
   }
 
@@ -1648,7 +1653,6 @@ footer {
             <input type="checkbox" data-code="${it.code}">
             <span>
               <span class="scope-label">${it.label}</span>
-              <span class="scope-hint">${it.laborHr} hr labor, ${money(it.matCost)} materials per ${it.unit}</span>
             </span>
             <span class="scope-qty">
               <input type="number" min="0" step="0.1" value="${it.defaultQty}" data-qty="${it.code}">
@@ -1691,24 +1695,48 @@ footer {
   }
   function addPhoto(file) {
     if (!file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
+    compressImage(file, 1600, 0.85).then(compressed => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const photo = {
+            id: 'p_' + Math.random().toString(36).slice(2, 9),
+            name: compressed.name,
+            file: compressed,
+            dataURL: ev.target.result,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+            measurements: [],
+          };
+          state.photos.push(photo);
+          renderPhotos();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(compressed);
+    });
+  }
+  function compressImage(file, maxDim, quality) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        const photo = {
-          id: 'p_' + Math.random().toString(36).slice(2, 9),
-          name: file.name,
-          dataURL: ev.target.result,
-          width: img.naturalWidth,
-          height: img.naturalHeight,
-          measurements: [],
-        };
-        state.photos.push(photo);
-        renderPhotos();
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+          if (!blob) return resolve(file);
+          const baseName = (file.name || 'photo').replace(/\.\w+$/, '') || 'photo';
+          resolve(new File([blob], baseName + '.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', quality);
       };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
   }
   function renderPhotos() {
     const grid = $('#photoGrid');
@@ -1895,7 +1923,7 @@ footer {
     $('#measBackdrop').classList.remove('active');
   }
 
-  function calculateEstimate() {
+  function buildScopePackage() {
     const groupsMap = {};
     for (const code in state.scope) {
       const { item, qty } = state.scope[code];
@@ -1904,43 +1932,11 @@ footer {
         description: item.label,
         qty,
         unit: item.unit,
-        labor_hours: round2(qty * item.laborHr),
-        materials_cost: round2(qty * item.matCost),
       });
     }
-    const groups = Object.entries(groupsMap).map(([name, items]) => {
-      items.push({ description:'Prep work', qty:1, unit:'lump sum', labor_hours:HCP_RULES.prepDefault.labor,    materials_cost:HCP_RULES.prepDefault.materials });
-      items.push({ description:'Cleanup',   qty:1, unit:'lump sum', labor_hours:HCP_RULES.cleanupDefault.labor, materials_cost:HCP_RULES.cleanupDefault.materials });
-      const internal_labor_hours = round2(items.reduce((s, i) => s + i.labor_hours, 0));
-      const internal_materials   = round2(items.reduce((s, i) => s + i.materials_cost, 0));
-      return { name, items, internal_labor_hours, internal_materials };
-    });
-    if (groups.length > 0) {
-      groups.push({
-        name: 'Final Cleanup',
-        items: [{ description:'Final cleanup and debris haul', qty:1, unit:'lump sum', labor_hours:HCP_RULES.finalCleanup.labor, materials_cost:HCP_RULES.finalCleanup.materials }],
-        internal_labor_hours: HCP_RULES.finalCleanup.labor,
-        internal_materials: HCP_RULES.finalCleanup.materials,
-      });
-    }
-
-    const totalLaborHours    = round2(groups.reduce((s, g) => s + g.internal_labor_hours, 0));
-    const laborSubtotal      = round2(totalLaborHours * HCP_RULES.laborRate);
-    const laborTotal         = round2(laborSubtotal * (1 + HCP_RULES.laborMarkup));
-    const materialsSubtotal  = round2(groups.reduce((s, g) => s + g.internal_materials, 0));
-    const materialsTotal     = round2(materialsSubtotal * (1 + HCP_RULES.materialsMarkup));
-    const taxRate            = HCP_RULES.materialsTaxByZip[state.client.zip] || HCP_RULES.materialsTaxByZip.default;
-    const taxTotal           = round2(materialsTotal * taxRate);
-    const grandTotal         = round2(laborTotal + materialsTotal + taxTotal);
-
-    const milestones = grandTotal > 0 ? [
-      { name: 'Deposit on signing',  percentage: 25, amount: round2(grandTotal * 0.25) },
-      { name: 'Demolition complete', percentage: 25, amount: round2(grandTotal * 0.25) },
-      { name: 'Rough-in complete',   percentage: 25, amount: round2(grandTotal * 0.25) },
-      { name: 'Final walkthrough',   percentage: 25, amount: round2(grandTotal - 3 * round2(grandTotal * 0.25)) },
-    ] : [];
-
+    const groups = Object.entries(groupsMap).map(([name, items]) => ({ name, items }));
     return {
+      submitted_at: new Date().toISOString(),
       project_type: state.projectType,
       project_label: (PROJECT_TYPES.find(p => p.id === state.projectType) || {}).label,
       client: state.client,
@@ -1949,184 +1945,176 @@ footer {
         measurements: p.measurements.map(m => ({ label: m.label, value: m.value, unit: m.unit })),
       })),
       groups,
-      totals: {
-        labor_hours_internal: totalLaborHours,
-        labor_subtotal_internal: laborSubtotal,
-        labor_markup_percent: HCP_RULES.laborMarkup * 100,
-        labor_total: laborTotal,
-        materials_subtotal_internal: materialsSubtotal,
-        materials_markup_percent: HCP_RULES.materialsMarkup * 100,
-        materials_total: materialsTotal,
-        tax_rate_percent: round2(taxRate * 100),
-        tax_total: taxTotal,
-        grand_total: grandTotal,
-      },
-      milestones,
-      exclusions: [
-        'Permits and inspection fees not included unless noted.',
-        'Unforeseen subfloor, drywall, or framing damage handled by change order.',
-        'No asbestos or lead paint assumed. Testing not included.',
-      ],
-      assumptions: [
-        'Existing plumbing and electrical rough-in locations are usable.',
-        'Site is accessible during normal HCP working hours.',
-        'Owner provides power and water during construction.',
-      ],
-      warranty: HCP_BIZ.warranty,
-      generated_at: new Date().toISOString(),
     };
   }
 
-  function renderResult() {
-    const est = state.estimate;
+  function renderReview() {
+    const pkg = state.package;
     const root = $('#estimate-result');
-    if (!est || est.groups.length === 0) {
-      root.innerHTML = `<div class="result-card"><p style="color:var(--muted);">No scope items selected. Go back to Step 2 and tap the work that applies.</p></div>`;
-      return;
-    }
-    const t = est.totals;
-    const groupsHtml = est.groups.map(g => `
-      <div class="result-group">
-        <div class="result-group-head"><span>${escapeHTML(g.name)}</span></div>
-        ${g.items.map(i => `
-          <div class="result-line"><span>${escapeHTML(i.description)}<span class="qty"> (${i.qty} ${escapeHTML(i.unit)})</span></span></div>
-        `).join('')}
-      </div>
-    `).join('');
-    const milestonesHtml = est.milestones.map(m => `
-      <div class="result-line"><span>${escapeHTML(m.name)} (${m.percentage}%)</span><span class="amt">${money(m.amount)}</span></div>
-    `).join('');
+    const c = pkg.client;
+    const groupsHtml = pkg.groups.length === 0
+      ? `<p style="color:var(--muted);font-size:.9rem;">No scope items selected. Benny will follow up using the photos and notes you sent.</p>`
+      : pkg.groups.map(g => `
+          <div class="result-group">
+            <div class="result-group-head"><span>${escapeHTML(g.name)}</span></div>
+            ${g.items.map(i => `
+              <div class="result-line"><span>${escapeHTML(i.description)}<span class="qty"> (${i.qty} ${escapeHTML(i.unit)})</span></span></div>
+            `).join('')}
+          </div>
+        `).join('');
 
     root.innerHTML = `
       <div class="result-card">
-        <div class="result-card-title">${HCP_BIZ.name} estimate</div>
-        <p style="font-size:.85rem;color:var(--muted);margin-bottom:.85rem;">
-          ${escapeHTML(est.project_label)}${est.client.address ? ' at ' + escapeHTML(est.client.address) : ''}.
-          Prepared for ${escapeHTML(est.client.name || 'Client')}.
-          ${HCP_BIZ.legal}. License ${HCP_BIZ.license}. ${HCP_BIZ.phone}. ${HCP_BIZ.email}.
+        <div class="result-card-title">Review and send</div>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem;">Sending to ${HCP_BIZ.name}, ${HCP_BIZ.legal}. License ${HCP_BIZ.license}. ${HCP_BIZ.phone}.</p>
+        <p style="font-size:.95rem;color:var(--text);margin-bottom:0;">
+          <strong>${escapeHTML(pkg.project_label)}</strong>${c.address ? ' at ' + escapeHTML(c.address) : ''}${c.zip ? ' (' + escapeHTML(c.zip) + ')' : ''}<br>
+          ${c.name ? 'For ' + escapeHTML(c.name) : ''}${c.email ? ' &middot; ' + escapeHTML(c.email) : ''}${c.phone ? ' &middot; ' + escapeHTML(c.phone) : ''}
         </p>
-        <div>${groupsHtml}</div>
       </div>
 
-      <div class="result-totals">
-        <div class="total-line"><span>Labor (lump sum)</span><span class="amt">${money(t.labor_total)}</span></div>
-        <div class="total-line"><span>Materials</span><span class="amt">${money(t.materials_total)}</span></div>
-        <div class="total-line"><span>Sales tax on materials (${t.tax_rate_percent}%)</span><span class="amt">${money(t.tax_total)}</span></div>
-        <div class="total-line grand"><span>Project total</span><span class="amt">${money(t.grand_total)}</span></div>
+      <div class="result-card">
+        <div class="result-card-title">Scope you selected</div>
+        ${groupsHtml}
       </div>
 
-      ${est.milestones.length > 0 ? `
-      <div class="result-card">
-        <div class="result-card-title">Suggested payment milestones</div>
-        ${milestonesHtml}
-      </div>` : ''}
+      ${pkg.photos.length > 0 ? `
+        <div class="result-card">
+          <div class="result-card-title">Photos and measurements</div>
+          <ul class="result-meta-list" style="padding-left:1.1rem;">
+            ${pkg.photos.map(p => `<li>${escapeHTML(p.name)}${p.measurements.length ? ': ' + p.measurements.map(m => escapeHTML(m.label) + ' = ' + escapeHTML(formatMeas(m.value, m.unit))).join(', ') : ''}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+
+      ${c.notes ? `
+        <div class="result-card">
+          <div class="result-card-title">Your notes for Benny</div>
+          <p style="font-size:.9rem;color:var(--text);white-space:pre-wrap;margin:0;">${escapeHTML(c.notes)}</p>
+        </div>
+      ` : ''}
 
       <div class="result-card">
-        <div class="result-card-title">Scope notes</div>
-        <p style="font-size:.85rem;color:var(--muted);margin:0 0 .5rem;"><strong style="color:var(--text);">Warranty.</strong> ${escapeHTML(est.warranty)}</p>
-        <p style="font-size:.85rem;color:var(--text);margin:.5rem 0 .25rem;font-weight:600;">Assumptions</p>
-        <ul class="result-meta-list">${est.assumptions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}</ul>
-        <p style="font-size:.85rem;color:var(--text);margin:.75rem 0 .25rem;font-weight:600;">Exclusions</p>
-        <ul class="result-meta-list">${est.exclusions.map(a => `<li>${escapeHTML(a)}</li>`).join('')}</ul>
-        ${est.photos.length > 0 ? `
-          <p style="font-size:.85rem;color:var(--text);margin:.75rem 0 .25rem;font-weight:600;">Photos attached</p>
-          <ul class="result-meta-list">${est.photos.map(p => `<li>${escapeHTML(p.name)}${p.measurements.length ? ': ' + p.measurements.map(m => escapeHTML(m.label) + ' ' + escapeHTML(formatMeas(m.value, m.unit))).join(', ') : ''}</li>`).join('')}</ul>
-        ` : ''}
+        <div class="result-card-title">What happens next</div>
+        <ul class="result-meta-list" style="padding-left:1.1rem;">
+          <li>Benny reviews your project details personally.</li>
+          <li>You receive a detailed quote within 60 minutes during business hours.</li>
+          <li>If anything is unclear, Benny will reach out by phone or email.</li>
+        </ul>
       </div>
 
       <div class="result-toolbar">
-        <button type="button" class="tool-btn primary" id="btnEmailBenny">Email this to Benny</button>
-        <button type="button" class="tool-btn" id="btnCopyText">Copy as text</button>
-        <button type="button" class="tool-btn" id="btnDownloadJson">Download JSON</button>
-        <button type="button" class="tool-btn" id="btnPrint">Print or save PDF</button>
+        <button type="button" class="tool-btn primary" id="btnSubmit">Send to HCP</button>
       </div>
     `;
 
-    $('#btnEmailBenny').addEventListener('click', emailToBenny);
-    $('#btnCopyText').addEventListener('click', copyAsText);
-    $('#btnDownloadJson').addEventListener('click', downloadJson);
-    $('#btnPrint').addEventListener('click', () => window.print());
+    $('#btnSubmit').addEventListener('click', submitToHCP);
   }
 
-  function estimateToText() {
-    const est = state.estimate;
-    const t = est.totals;
+  function packageToText() {
+    const pkg = state.package;
+    const c = pkg.client;
     const L = [];
-    L.push(`${HCP_BIZ.name} estimate`);
-    L.push(`${HCP_BIZ.legal}. License ${HCP_BIZ.license}.`);
-    L.push(`${HCP_BIZ.phone} | ${HCP_BIZ.email} | ${HCP_BIZ.site}`);
+    L.push(`NEW PROJECT INTAKE for ${HCP_BIZ.name}`);
+    L.push(`Submitted: ${pkg.submitted_at}`);
     L.push('');
-    L.push(`Project: ${est.project_label}`);
-    if (est.client.name)    L.push(`Prepared for: ${est.client.name}`);
-    if (est.client.address) L.push(`Site: ${est.client.address}${est.client.zip ? ', ' + est.client.zip : ''}`);
-    if (est.client.email)   L.push(`Email: ${est.client.email}`);
-    if (est.client.phone)   L.push(`Phone: ${est.client.phone}`);
+    L.push(`Project type: ${pkg.project_label}`);
+    if (c.name)     L.push(`Client name:  ${c.name}`);
+    if (c.phone)    L.push(`Phone:        ${c.phone}`);
+    if (c.email)    L.push(`Email:        ${c.email}`);
+    if (c.address)  L.push(`Site address: ${c.address}${c.zip ? ', ' + c.zip : ''}`);
+    if (c.timeline) L.push(`Timeline:     ${c.timeline}`);
     L.push('');
-    est.groups.forEach(g => {
-      L.push(g.name.toUpperCase());
-      g.items.forEach(i => L.push(`  - ${i.description} (${i.qty} ${i.unit})`));
-      L.push('');
-    });
-    L.push('TOTALS');
-    L.push(`  Labor (lump sum):     ${money(t.labor_total)}`);
-    L.push(`  Materials:            ${money(t.materials_total)}`);
-    L.push(`  Tax on materials (${t.tax_rate_percent}%): ${money(t.tax_total)}`);
-    L.push(`  PROJECT TOTAL:        ${money(t.grand_total)}`);
-    L.push('');
-    if (est.milestones.length) {
-      L.push('PAYMENT MILESTONES');
-      est.milestones.forEach(m => L.push(`  ${m.name} (${m.percentage}%): ${money(m.amount)}`));
-      L.push('');
-    }
-    L.push('ASSUMPTIONS');
-    est.assumptions.forEach(a => L.push(`  - ${a}`));
-    L.push('');
-    L.push('EXCLUSIONS');
-    est.exclusions.forEach(a => L.push(`  - ${a}`));
-    L.push('');
-    L.push(`Warranty: ${est.warranty}`);
-    if (est.client.notes) {
-      L.push('');
-      L.push('NOTES FROM CLIENT');
-      L.push(`  ${est.client.notes}`);
-    }
-    if (est.photos.length) {
-      L.push('');
-      L.push('PHOTOS ATTACHED');
-      est.photos.forEach(p => {
-        const m = p.measurements.length ? ' (' + p.measurements.map(x => x.label + ' ' + formatMeas(x.value, x.unit)).join(', ') + ')' : '';
-        L.push(`  - ${p.name}${m}`);
+    if (pkg.groups.length === 0) {
+      L.push('(No scope items selected. See client notes and photos.)');
+    } else {
+      L.push('SCOPE SELECTED BY CLIENT');
+      pkg.groups.forEach(g => {
+        L.push('');
+        L.push(g.name.toUpperCase());
+        g.items.forEach(i => L.push(`  - ${i.description} (${i.qty} ${i.unit})`));
       });
     }
+    L.push('');
+    if (pkg.photos.length) {
+      L.push('PHOTOS ATTACHED');
+      pkg.photos.forEach((p, i) => {
+        const m = p.measurements.length ? ' (' + p.measurements.map(x => x.label + ' = ' + formatMeas(x.value, x.unit)).join(', ') + ')' : '';
+        L.push(`  ${i+1}. ${p.name}${m}`);
+      });
+    } else {
+      L.push('No photos uploaded.');
+    }
+    L.push('');
+    if (c.notes) {
+      L.push('CLIENT NOTES');
+      L.push(c.notes);
+      L.push('');
+    }
+    L.push('-- end of intake --');
     return L.join('\n');
   }
-  function copyAsText() {
-    const txt = estimateToText();
-    const done = b => { const old = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = old; }, 1800); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(() => done($('#btnCopyText'))).catch(() => fallbackCopy(txt));
-    } else {
-      fallbackCopy(txt);
+
+  function submitToHCP() {
+    if (!state.package) state.package = buildScopePackage();
+    const pkg = state.package;
+    const btn = $('#btnSubmit');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
+    const form = document.getElementById('intakeForm');
+    form.action = FORM_ENDPOINT;
+    form.innerHTML = '';
+
+    const add = (name, value) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value == null ? '' : String(value);
+      form.appendChild(input);
+    };
+
+    add('_subject', `HCP project intake: ${pkg.project_label}${pkg.client.name ? ' from ' + pkg.client.name : ''}`);
+    add('_template', 'table');
+    add('_captcha', 'false');
+    add('_honey', '');
+    add('_next', window.location.origin + window.location.pathname + '#submitted');
+
+    const c = pkg.client;
+    add('Client name', c.name);
+    add('Phone', c.phone);
+    add('Email', c.email);
+    add('Site address', c.address);
+    add('ZIP', c.zip);
+    add('Timeline', c.timeline);
+    add('Notes', c.notes);
+    add('Project type', pkg.project_label);
+    add('Scope summary', packageToText());
+
+    if (pkg.photos.length) {
+      const measSummary = pkg.photos.map(p => p.measurements.length
+        ? `${p.name}: ${p.measurements.map(m => m.label + ' = ' + formatMeas(m.value, m.unit)).join('; ')}`
+        : `${p.name}: no measurements`).join('\n');
+      add('Photo measurements', measSummary);
     }
-    function fallbackCopy(t) {
-      const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done($('#btnCopyText')); } catch(_) { alert('Copy failed. Select the text manually.'); }
-      ta.remove();
-    }
-  }
-  function downloadJson() {
-    const blob = new Blob([JSON.stringify(state.estimate, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `hcp-estimate-${state.projectType || 'project'}-${Date.now()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-  function emailToBenny() {
-    const subject = `New HCP estimate request: ${state.estimate.project_label}${state.client.name ? ' for ' + state.client.name : ''}`;
-    const body = estimateToText() + '\n\n(Photos and measurements are saved on the client device. Reply and ask them to attach photos if needed.)';
-    window.location.href = `mailto:${HCP_BIZ.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    add('Intake JSON', JSON.stringify(pkg, null, 2));
+
+    let attached = 0;
+    state.photos.forEach((p, i) => {
+      if (!p.file) return;
+      try {
+        const fileField = document.createElement('input');
+        fileField.type = 'file';
+        fileField.name = `attachment${i+1}`;
+        const dt = new DataTransfer();
+        dt.items.add(p.file);
+        fileField.files = dt.files;
+        form.appendChild(fileField);
+        attached++;
+      } catch (e) { /* older browsers without DataTransfer */ }
+    });
+    add('Photo count', String(attached));
+
+    form.submit();
   }
 
   function captureClient() {
@@ -2145,28 +2133,39 @@ footer {
     $('#next3').addEventListener('click', () => gotoStep(4));
     $('#next4').addEventListener('click', () => {
       captureClient();
-      state.estimate = calculateEstimate();
-      renderResult();
+      state.package = buildScopePackage();
+      renderReview();
       gotoStep(5);
     });
     $$('[data-back]').forEach(btn => btn.addEventListener('click', () => gotoStep(Number(btn.dataset.back))));
-    $('#restart').addEventListener('click', () => {
-      state.projectType = null;
-      state.scope = {};
-      state.photos = [];
-      state.estimate = null;
-      $$('.proj-card').forEach(c => c.classList.remove('selected'));
-      $('#next1').disabled = true;
-      $('#scopeWrap').innerHTML = '';
-      $('#photoGrid').innerHTML = '';
-      gotoStep(1);
-    });
+    $('#restart').addEventListener('click', resetIntake);
+    const thank = $('#thankRestart');
+    if (thank) thank.addEventListener('click', resetIntake);
+  }
+  function resetIntake() {
+    state.projectType = null;
+    state.scope = {};
+    state.photos = [];
+    state.package = null;
+    $$('.proj-card').forEach(c => c.classList.remove('selected'));
+    $('#next1').disabled = true;
+    $('#scopeWrap').innerHTML = '';
+    $('#photoGrid').innerHTML = '';
+    gotoStep(1);
   }
 
   renderProjectGrid();
   bindStepButtons();
   setupPhotoStep();
   setupMeasureModal();
+
+  // If we just came back from FormSubmit, show the thank-you panel.
+  if (window.location.hash === '#submitted') {
+    gotoStep(6);
+    if (history && history.replaceState) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
 </script>
 
 </body>
