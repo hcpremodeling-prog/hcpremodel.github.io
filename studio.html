@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studio Render — 13'2" × 27'1"</title>
+<meta name="description" content="3D isometric render of a 13'2 by 27'1 studio apartment: bedroom, living room, kitchen, bath, closet and office nook in a warm modern style." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#14110e; --panel:#1c1814; --ink:#efe9df; --muted:#a99c8b; --line:#2c261f;
+    --accent:#7d8a6a;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #221c16 0%, var(--bg) 60%);
+    color:var(--ink); font-family:'DM Sans',sans-serif; min-height:100vh;
+    -webkit-font-smoothing:antialiased; padding:32px 16px 60px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header.page{ text-align:center; margin-bottom:18px }
+  header.page .kick{ letter-spacing:.28em; text-transform:uppercase; font-size:.7rem; color:var(--accent); font-weight:600 }
+  header.page h1{ font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(1.6rem,4vw,2.4rem); margin:.25rem 0 .15rem }
+  header.page p{ color:var(--muted); font-size:.92rem }
+  .stage{
+    position:relative; background:linear-gradient(180deg,#211b15,#171310);
+    border:1px solid var(--line); border-radius:20px; padding:10px;
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  svg{ display:block; width:100%; height:auto; border-radius:12px }
+  .legend{
+    display:flex; flex-wrap:wrap; gap:10px 22px; justify-content:center;
+    margin-top:18px; color:var(--muted); font-size:.82rem;
+  }
+  .legend b{ color:var(--ink); font-weight:600 }
+  .legend span{ display:inline-flex; align-items:center; gap:7px }
+  .legend i{ width:13px;height:13px;border-radius:3px;display:inline-block }
+  footer.note{ text-align:center; color:var(--muted); font-size:.78rem; margin-top:22px }
+  /* label text on the render */
+  .rlabel{ font-family:'DM Sans',sans-serif; font-weight:600; fill:#efe9df;
+    paint-order:stroke; stroke:rgba(20,16,12,.55); stroke-width:3px; letter-spacing:.02em }
+  .rsub{ font-weight:500; fill:#efe9df; opacity:.82; paint-order:stroke; stroke:rgba(20,16,12,.5); stroke-width:2.4px }
+  .compass{ fill:var(--ink) }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <div class="kick">Furnished Concept</div>
+    <h1>Studio Apartment — 13&#39;2&#34; &times; 27&#39;1&#34;</h1>
+    <p>Warm modern build-out · bedroom · living · galley kitchen · bath · walk-in closet · office nook</p>
+  </header>
+
+  <div class="stage">
+    <svg id="scene" viewBox="68 28 448 548" xmlns="http://www.w3.org/2000/svg" role="img"
+         aria-label="3D isometric render of the studio floor plan"></svg>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#caa56b"></i><b>Oak millwork</b></span>
+    <span><i style="background:#7d8a6a"></i><b>Sage textiles</b></span>
+    <span><i style="background:#c9b48c"></i><b>Jute rugs</b></span>
+    <span><i style="background:#39322c"></i><b>Wide-plank floor</b></span>
+    <span><i style="background:#b9bcc0"></i><b>Stainless</b></span>
+  </div>
+
+  <footer class="note">Rendered to scale from the supplied floor plan. North is up. Drawn as a self-contained SVG.</footer>
+</div>
+
+<script>
+(function(){
+  const svg = document.getElementById('scene');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  /* ---------- isometric (axonometric) projection ---------- */
+  const S  = 19;       // px per foot
+  const OX = 250, OY = 150;
+  // east(+x): right & slightly down · south(+y): left & down · up(+z): up
+  const AX=[ 0.95, 0.32];   // +x screen vector
+  const AY=[-0.30, 0.62];   // +y screen vector
+  const AZ=-0.92;           // +z (height) screen vector (vertical only)
+  function P(x,y,z){
+    return [ OX + (x*AX[0] + y*AY[0])*S,
+             OY + (x*AX[1] + y*AY[1] + z*AZ)*S ];
+  }
+  const pt = p => p[0].toFixed(1)+','+p[1].toFixed(1);
+  function poly(points, fill, opts){
+    opts=opts||{};
+    const el=document.createElementNS(NS,'polygon');
+    el.setAttribute('points', points.map(pt).join(' '));
+    el.setAttribute('fill', fill);
+    if(opts.stroke){ el.setAttribute('stroke',opts.stroke); el.setAttribute('stroke-width',opts.sw||0.8);}
+    if(opts.stroke && opts.linejoin!==false) el.setAttribute('stroke-linejoin','round');
+    if(opts.opacity!=null) el.setAttribute('opacity',opts.opacity);
+    return el;
+  }
+
+  /* ---------- colour helpers ---------- */
+  function hx(h){h=h.replace('#','');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+  function toHex(r){return '#'+r.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+  function shade(hex,pct){const c=hx(hex);const t=pct>0?255:0;const a=Math.abs(pct)/100;return toHex(c.map(v=>v+(t-v)*a));}
+
+  /* ---------- draw queue with painter sort ---------- */
+  const queue=[]; // {key, build:()=>[els]}
+  function add(key, build){ queue.push({key, build}); }
+
+  /* a 3D box: visible top, east(x1) and south(y1) faces */
+  function box(x0,y0,x1,y1,z0,z1,color,o){
+    o=o||{};
+    const cx=(x0+x1)/2, cy=(y0+y1)/2, cz=(z0+z1)/2;
+    const key = cx*AX[0]+cy*AY[0]*0 + cx*0.32 + cy*0.62 + cz*0.002 + (o.bias||0);
+    add(key, ()=>{
+      const els=[];
+      const top=shade(color,o.topL!=null?o.topL:16);
+      const east=color;
+      const south=shade(color,o.southL!=null?o.southL:-18);
+      const st=o.stroke||'rgba(20,16,12,.28)';
+      const op=o.opacity;
+      // south face (y1)
+      els.push(poly([P(x0,y1,z1),P(x1,y1,z1),P(x1,y1,z0),P(x0,y1,z0)], south,{stroke:st,opacity:op}));
+      // east face (x1)
+      els.push(poly([P(x1,y0,z1),P(x1,y1,z1),P(x1,y1,z0),P(x1,y0,z0)], east,{stroke:st,opacity:op}));
+      // top face (z1)
+      els.push(poly([P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)], top,{stroke:st,opacity:op}));
+      return els;
+    });
+  }
+  // flat panel on top of something (constant z) — rugs, sinks, cooktops, table tops
+  function panel(x0,y0,x1,y1,z,color,o){
+    o=o||{};
+    const cx=(x0+x1)/2, cy=(y0+y1)/2;
+    const key=cx*0.32+cy*0.62+z*0.002+(o.bias||0.0015);
+    add(key,()=>[poly([P(x0,y0,z),P(x1,y0,z),P(x1,y1,z),P(x0,y1,z)],color,
+      {stroke:o.stroke||'rgba(20,16,12,.22)',opacity:o.opacity,sw:o.sw})]);
+  }
+  // vertical panel on the WEST wall (constant x), faces room (east face)
+  function wallW(x,y0,y1,z0,z1,color,o){
+    o=o||{}; const key=x*0.32+((y0+y1)/2)*0.62+10+(o.bias||0);
+    add(key,()=>[poly([P(x,y0,z1),P(x,y1,z1),P(x,y1,z0),P(x,y0,z0)],color,
+      {stroke:o.stroke||'rgba(20,16,12,.3)',opacity:o.opacity})]);
+  }
+  // vertical panel on NORTH wall (constant y), faces room (south face)
+  function wallN(x0,x1,y,z0,z1,color,o){
+    o=o||{}; const key=((x0+x1)/2)*0.32+y*0.62+0.5+(o.bias||0);
+    add(key,()=>[poly([P(x0,y,z1),P(x1,y,z1),P(x1,y,z0),P(x0,y,z0)],color,
+      {stroke:o.stroke||'rgba(20,16,12,.3)',opacity:o.opacity})]);
+  }
+
+  /* ============================================================
+     ROOM SHELL  (13.17 wide ×  27.08 deep, ~9ft walls, cut low)
+     x: 0(W)..13.17(E)   y: 0(N)..27.08(S)
+     ============================================================ */
+  const WX=13.17, WY=27.08;
+  const WALLC='#cfc6b8', WALLB='#bdb3a3';
+  const WALLH=5.6;            // perimeter wall height (cut for dollhouse view)
+  const PARTH=3.6;            // interior partitions
+
+  // FLOOR ---------------------------------------------------------
+  add(-999,()=>{
+    const els=[];
+    els.push(poly([P(0,0,0),P(WX,0,0),P(WX,WY,0),P(0,WY,0)],'#41382f',{stroke:'rgba(0,0,0,.25)'}));
+    // wide planks (lines parallel to E-W, running down the room)
+    for(let y=1.15;y<WY;y+=1.15){
+      els.push(poly([P(0,y,0),P(WX,y,0),P(WX,y+0.03,0),P(0,y+0.03,0)],'#2c261f',{opacity:.9}));
+    }
+    // gentle sheen band
+    els.push(poly([P(0,0,0),P(WX,0,0),P(WX,WY,0),P(0,WY,0)],'url(#floorSheen)',{}));
+    return els;
+  });
+
+  /* perimeter walls (drawn behind furniture via low keys baked in) */
+  // North wall (back)
+  add(-50,()=>[ poly([P(0,0,WALLH),P(WX,0,WALLH),P(WX,0,0),P(0,0,0)], WALLB,{stroke:'rgba(0,0,0,.18)'}) ]);
+  // West wall (left)
+  add(-49,()=>[ poly([P(0,0,WALLH),P(0,WY,WALLH),P(0,WY,0),P(0,0,0)], WALLC,{stroke:'rgba(0,0,0,.18)'}) ]);
+  // East wall (right, outer face) — slim framing
+  box(WX,0,WX+0.35,WY,0,WALLH,'#b7ad9d',{topL:8,southL:-14,bias:-48});
+
+  // North & West wall trims (skirting + soft top shadow)
+  add(-48,()=>[ poly([P(0,0,0.45),P(WX,0,0.45),P(WX,0,0),P(0,0,0)],'#ded6c9',{}) ]);
+  add(-47,()=>[ poly([P(0,0,0.45),P(0,WY,0.45),P(0,WY,0),P(0,0,0)],'#ded6c9',{}) ]);
+
+  /* ---- wall art & windows on N / W walls ---- */
+  // West wall windows (bedroom + living) with sky tint
+  wallW(0.04, 3.4,6.2, 1.7,4.4, '#aebfc4',{bias:0.02,stroke:'#8a9396'});
+  wallW(0.10, 3.6,6.0, 1.9,4.2, '#cdd8da',{bias:0.025});
+  wallW(0.04, 20.6,24.4, 1.6,4.2, '#aebfc4',{bias:0.02,stroke:'#8a9396'});
+  wallW(0.10, 20.8,24.2, 1.8,4.0, '#cdd8da',{bias:0.025});
+  // framed art
+  wallW(0.05, 13.0,14.6, 2.3,4.3, '#8d7a5c',{bias:0.02});
+  wallW(0.11, 13.2,14.4, 2.5,4.1, '#b9a98a',{bias:0.025});
+  wallN(8.4,10.0, 0.05, 2.6,4.5, '#8d7a5c',{bias:0.02});
+  wallN(8.6,9.8, 0.11, 2.8,4.3, '#aeb79a',{bias:0.025});
+
+  /* ============================================================
+     CLOSET (NW)  + W/D
+     ============================================================ */
+  // soffit/header over the closet nook
+  box(0,2.7,7.5,2.92, 4.2,5.0, '#c4bbab',{topL:8,southL:-14,bias:-20});
+  // closet back panel + hanging rod
+  wallN(0.2,4.9, 0.04, 1.9,4.6, '#7c6a52',{bias:0.015});
+  // hanging clothes (varied sage/cream/charcoal)
+  const clo=['#8a9472','#d9cfbb','#3c3a33','#9aa382','#c8bda4','#6f7a5b','#d2c7b0','#4a4640','#94a07a','#cabfa6'];
+  for(let i=0;i<10;i++){
+    const x0=0.35+i*0.45;
+    box(x0,0.35,x0+0.34,0.95, 1.9,3.95, clo[i%clo.length],{topL:10,southL:-16,bias:0.01+i*0.0002});
+  }
+  // Washer / Dryer stack
+  box(5.05,0.4,7.15,2.65, 0,3.1,'#eceae2',{topL:6,southL:-12});
+  panel(5.25,0.55,6.05,1.0, 3.1,'#cfd2d4',{bias:0.01});   // controls
+  box(5.25,1.15,6.95,2.4, 0.25,1.55,'#cfcabf',{topL:6,southL:-16,bias:0.01}); // door
+
+  /* ============================================================
+     BATH (NE):  shower / WC / vanity   (cut walls)
+     bath box x 7.5..13.17 , y 0..8.9
+     ============================================================ */
+  // bath partitions (low)
+  box(7.5,0,7.72,2.9, 0,PARTH+1.0,'#c8bfb0',{topL:8,southL:-15,bias:-18}); // upper jamb
+  box(7.5,2.9,7.72,8.9, 0,PARTH,'#cdc4b5',{topL:8,southL:-15,bias:-17});
+  box(9.3,8.7,WX,8.92, 0,PARTH,'#cdc4b5',{topL:8,southL:-15,bias:-10});   // south wall (door gap to west)
+  // bath floor tone
+  panel(7.72,0,WX,8.7, 0.05,'#c2bcb1',{bias:-0.4,stroke:'rgba(0,0,0,.12)'});
+  // Shower (glass enclosure, NE corner)
+  panel(10.0,0.4,WX,3.7, 0.18,'#d8d6d0',{bias:0.0,stroke:'#b9b6ad'}); // pan
+  box(10.0,0.4,10.18,3.7, 0.18,3.3,'#cfe0e4',{opacity:.30,topL:30,southL:-10,bias:0.02}); // glass W
+  box(10.0,3.55,WX,3.7, 0.18,3.3,'#cfe0e4',{opacity:.30,topL:30,southL:-10,bias:0.03}); // glass S
+  wallN(11.7,12.1, 0.2, 3.0,3.6,'#cfd2d4',{bias:0.02}); // shower head bar
+  // WC (toilet)
+  box(11.2,4.7,12.35,6.1, 0,1.15,'#f1efe9',{topL:8,southL:-12,bias:0.04}); // bowl
+  box(11.2,4.7,11.75,6.1, 1.15,2.45,'#f1efe9',{topL:8,southL:-12,bias:0.045}); // tank
+  // Vanity (south of bath)
+  box(10.0,6.95,WX,8.55, 0,2.55,'#b08a52',{topL:12,southL:-18,bias:0.05}); // oak base
+  panel(9.9,6.85,WX,8.6, 2.55,'#e9e6df',{bias:0.06,stroke:'rgba(0,0,0,.18)'}); // counter
+  panel(11.4,7.3,12.6,8.15, 2.56,'#c9ccce',{bias:0.07}); // basin
+  wallN(10.4,12.8, 0.04, 3.0,4.6,'#3a3733',{bias:0.06}); // mirror frame
+  wallN(10.55,12.65, 0.10, 3.15,4.45,'#9fb0b2',{bias:0.065,opacity:.85}); // mirror glass
+
+  /* ============================================================
+     BEDROOM (NW main):  queen bed, nightstand, lamp
+     ============================================================ */
+  // jute rug under bed
+  panel(0.5,7.6,7.0,13.6, 0.04,'#c9b48c',{bias:-0.35,stroke:'rgba(0,0,0,.1)'});
+  panel(0.5,7.6,7.0,13.6, 0.05,'url(#jute)',{bias:-0.34,stroke:'none'});
+  // headboard
+  box(1.0,6.4,6.3,6.75, 0,2.4,'#9c7c4f',{topL:12,southL:-18,bias:0.02});
+  // bed frame
+  box(1.0,6.75,6.3,12.5, 0,0.7,'#8a6c44',{topL:12,southL:-18,bias:0.03});
+  // mattress + duvet
+  box(1.1,7.0,6.2,12.4, 0.7,1.55,'#e7e1d3',{topL:8,southL:-10,bias:0.04});
+  // folded sage throw
+  box(1.1,10.4,6.2,12.0, 1.55,1.78,'#7d8a6a',{topL:10,southL:-16,bias:0.05});
+  // pillows
+  box(1.35,6.95,3.5,7.95, 1.55,2.25,'#f1ece1',{topL:7,southL:-10,bias:0.06});
+  box(3.7,6.95,5.85,7.95, 1.55,2.25,'#8f9a78',{topL:9,southL:-14,bias:0.06});
+  box(2.1,7.6,5.1,8.5, 1.78,2.35,'#fbf8f1',{topL:6,southL:-8,bias:0.07}); // top pillow
+  // nightstand + lamp (left of bed)
+  box(0.15,6.95,1.0,8.15, 0,1.4,'#9c7c4f',{topL:12,southL:-18,bias:0.04});
+  box(0.4,7.25,0.75,7.7, 1.4,1.7,'#b9a98a',{topL:10,bias:0.05}); // lamp base
+  panel(0.3,7.15,0.85,7.8, 2.35,'#f6e6bf',{bias:0.06,stroke:'#e6cf95'}); // shade glow
+  // small plant on nightstand
+  box(0.2,7.85,0.55,8.1, 1.4,1.7,'#a98c63',{topL:8,bias:0.05});
+
+  /* ============================================================
+     DINING NOOK (center, style accent)
+     ============================================================ */
+  panel(1.3,13.9,4.9,17.1, 0.04,'#c9b48c',{bias:-0.3});
+  panel(1.3,13.9,4.9,17.1, 0.05,'url(#jute)',{bias:-0.29,stroke:'none'});
+  // chairs (black metal) – simple blocks
+  box(1.5,14.0,2.3,14.8, 0,1.55,'#2c2a27',{topL:14,southL:-20,bias:0.03});
+  box(1.5,16.2,2.3,17.0, 0,1.55,'#2c2a27',{topL:14,southL:-20,bias:0.03});
+  box(4.0,14.0,4.8,14.8, 0,1.55,'#2c2a27',{topL:14,southL:-20,bias:0.03});
+  box(4.0,16.2,4.8,17.0, 0,1.55,'#2c2a27',{topL:14,southL:-20,bias:0.035});
+  // table
+  box(2.55,14.9,3.75,16.2, 0,2.25,'#2c2a27',{topL:12,southL:-20,bias:0.04}); // pedestal
+  panel(2.0,14.3,4.4,16.8, 2.4,'#b88c57',{bias:0.06,stroke:'rgba(0,0,0,.2)'}); // wood top
+  box(2.9,15.0,3.5,15.7, 2.4,2.95,'#5f7a4a',{topL:16,southL:-18,bias:0.07}); // centerpiece plant
+
+  /* ============================================================
+     GALLEY KITCHEN (east wall):  fridge / counters / sink / range
+     cabinets x 11.2..13.17
+     ============================================================ */
+  const KX0=11.2, KX1=WX;
+  // kitchen runner rug
+  panel(8.6,11.2,10.7,16.4, 0.04,'#c2ac82',{bias:-0.25});
+  // base cabinets (continuous oak)
+  box(KX0,8.0,KX1,23.6, 0,3.0,'#caa56b',{topL:6,southL:-20,bias:0.02});
+  // toe kick shadow
+  box(KX0,8.0,KX1,23.6, 0,0.4,'#7e6540',{topL:4,southL:-10,bias:0.025});
+  // countertop (quartz, slight overhang)
+  panel(11.0,7.85,KX1,23.7, 3.0,'#ece9e2',{bias:0.05,stroke:'rgba(0,0,0,.16)'});
+  box(11.0,7.85,KX1,23.7, 2.85,3.0,'#d8d4cb',{topL:0,southL:-14,bias:0.045}); // counter edge
+  // FRIDGE (tall, top of run)
+  box(KX0,8.05,KX1,10.55, 0,5.5,'#b9bcc0',{topL:10,southL:-18,bias:0.06});
+  panel(11.35,8.2,11.55,10.4, 5.5,'#9aa0a4',{bias:0.07});
+  // SINK (recessed into counter)
+  panel(11.5,13.9,12.85,16.5, 3.01,'#b9bcc0',{bias:0.06,stroke:'rgba(0,0,0,.25)'});
+  panel(11.7,14.2,12.65,16.2, 3.0,'#94999c',{bias:0.065});
+  box(12.0,13.6,12.25,13.95, 3.0,3.9,'#8f9498',{topL:10,bias:0.08}); // faucet
+  // RANGE / cooktop
+  panel(11.45,18.4,12.95,20.9, 3.02,'#2b2b2b',{bias:0.06,stroke:'rgba(0,0,0,.4)'});
+  panel(11.7,18.7,11.95,18.95, 3.03,'#3c3c3c',{bias:0.07});
+  panel(12.4,18.7,12.65,18.95, 3.03,'#3c3c3c',{bias:0.07});
+  panel(11.7,20.2,11.95,20.45, 3.03,'#3c3c3c',{bias:0.07});
+  panel(12.4,20.2,12.65,20.45, 3.03,'#3c3c3c',{bias:0.07});
+  // upper cabinets (oak, against wall)
+  box(12.55,8.1,KX1,11.6, 4.7,6.6,'#bd9a62',{topL:8,southL:-20,bias:0.04});
+  box(12.55,18.2,KX1,21.6, 4.7,6.6,'#bd9a62',{topL:8,southL:-20,bias:0.045});
+  // potted herb on counter
+  box(12.3,11.0,12.7,11.5, 3.0,3.45,'#6f8a4f',{topL:16,southL:-16,bias:0.08});
+  box(12.3,21.4,12.7,21.9, 3.0,3.4,'#6f8a4f',{topL:16,southL:-16,bias:0.08});
+
+  /* ============================================================
+     LIVING ROOM (SW):  sofa / coffee table / floor lamp / plant
+     ============================================================ */
+  // large jute rug
+  panel(0.45,19.0,7.4,26.6, 0.04,'#c9b48c',{bias:-0.2,stroke:'rgba(0,0,0,.1)'});
+  panel(0.45,19.0,7.4,26.6, 0.05,'url(#jute)',{bias:-0.19,stroke:'none'});
+  // sofa: base + back + arms (along west wall, facing room/east)
+  box(0.15,19.6,3.15,26.3, 0,1.45,'#dcd4c4',{topL:8,southL:-16,bias:0.03});   // base
+  box(0.15,19.6,1.0,26.3, 1.45,3.2,'#e3dccc',{topL:8,southL:-16,bias:0.035}); // backrest
+  box(0.15,19.6,3.15,20.2, 0,2.4,'#e3dccc',{topL:8,southL:-16,bias:0.036});   // arm N
+  box(0.15,25.7,3.15,26.3, 0,2.4,'#e3dccc',{topL:8,southL:-16,bias:0.036});   // arm S
+  // seat cushions
+  box(1.0,20.25,3.05,22.7, 1.45,1.95,'#efe9da',{topL:6,southL:-10,bias:0.05});
+  box(1.0,22.8,3.05,25.6, 1.45,1.95,'#efe9da',{topL:6,southL:-10,bias:0.05});
+  // throw pillows (sage)
+  box(1.1,20.5,2.0,21.4, 1.95,2.85,'#7d8a6a',{topL:12,southL:-16,bias:0.06});
+  box(1.1,23.6,2.0,24.5, 1.95,2.85,'#94a07a',{topL:12,southL:-16,bias:0.06});
+  // coffee table (wood + metal)
+  panel(3.9,22.8,6.5,25.2, 1.35,'#a87f4d',{bias:0.05,stroke:'rgba(0,0,0,.25)'});
+  box(4.0,22.9,4.25,25.1, 0,1.3,'#2c2a27',{topL:10,bias:0.04}); // leg
+  box(6.15,22.9,6.4,25.1, 0,1.3,'#2c2a27',{topL:10,bias:0.04}); // leg
+  box(4.8,23.5,5.5,24.4, 1.35,1.95,'#5f7a4a',{topL:16,southL:-16,bias:0.07}); // plant
+  // floor lamp (near sofa, north end)
+  box(0.3,18.6,0.55,18.85, 0,0.15,'#2c2a27',{bias:0.04}); // base
+  box(0.38,18.65,0.47,18.78, 0.15,4.6,'#2c2a27',{bias:0.045}); // pole
+  // big floor plant (SW corner)
+  box(0.3,26.0,0.85,26.7, 0,1.1,'#9c7d55',{topL:8,southL:-16,bias:0.06}); // basket pot
+  box(0.2,25.6,1.0,26.8, 1.1,2.6,'#5f7a4a',{topL:18,southL:-18,bias:0.065}); // foliage
+
+  /* ============================================================
+     OFFICE NOOK (SE):  console + wall TV
+     ============================================================ */
+  box(11.0,24.3,WX,26.8, 0,2.3,'#a87f4d',{topL:12,southL:-18,bias:0.06}); // console
+  panel(10.9,24.2,WX,26.9, 2.3,'#b88c57',{bias:0.065,stroke:'rgba(0,0,0,.2)'});
+  // TV on east wall (slim panel facing room) — represented on the wall plane
+  box(12.95,24.5,13.08,26.6, 3.2,5.2,'#1b1b1b',{topL:6,southL:-30,bias:0.07});
+  panel(12.96,24.6,13.07,26.5, 5.2,'#111',{bias:0.075});
+  // small plant + books on console
+  box(11.2,24.6,11.6,25.1, 2.3,2.95,'#6f8a4f',{topL:16,southL:-16,bias:0.08});
+  box(12.2,25.4,12.9,26.5, 2.3,2.75,'#7a5e3a',{topL:10,southL:-16,bias:0.08});
+
+  /* ============================================================
+     SPLIT AC  (high on west wall, bedroom)
+     ============================================================ */
+  wallW(0.05,14.8,17.9, 4.6,5.35,'#f3f1ea',{bias:0.05,stroke:'#d8d4cb'});
+
+  /* ============================================================
+     ENTRY DOOR (south wall, open) + threshold
+     ============================================================ */
+  panel(2.4,26.95,5.4,27.08, 0.06,'#5a4a34',{bias:0.3}); // threshold
+  // open door leaf swinging in
+  box(2.4,24.0,2.62,27.0, 0,4.4,'#3a3733',{topL:6,southL:-22,bias:0.5});
+  panel(2.45,24.05,2.6,26.95, 4.4,'#2e2b27',{bias:0.5});
+
+  /* ============================================================
+     SOFT LIGHTING GLOWS (screen-space, drawn near top)
+     ============================================================ */
+  function glow(x,y,z,r,color,op){
+    const p=P(x,y,z);
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',p[0].toFixed(1)); c.setAttribute('cy',p[1].toFixed(1));
+    c.setAttribute('r',r); c.setAttribute('fill',color); c.setAttribute('opacity',op);
+    c.setAttribute('filter','url(#soft)');
+    return c;
+  }
+
+  /* ---------- RENDER (painter's algorithm) ---------- */
+  // defs
+  svg.insertAdjacentHTML('beforeend', `
+    <defs>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="9"/>
+      </filter>
+      <radialGradient id="floorSheen" cx="42%" cy="28%" r="75%">
+        <stop offset="0%" stop-color="#5a4f43" stop-opacity=".30"/>
+        <stop offset="55%" stop-color="#3a322b" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="jute" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+        <rect width="6" height="6" fill="#c9b48c"/>
+        <path d="M0 3 H6 M3 0 V6" stroke="#b59f74" stroke-width="1" opacity=".55"/>
+      </pattern>
+    </defs>`);
+
+  queue.sort((a,b)=>a.key-b.key);
+  const frag=document.createDocumentFragment();
+  queue.forEach(item=>item.build().forEach(el=>frag.appendChild(el)));
+  svg.appendChild(frag);
+
+  // glows on top
+  const gf=document.createDocumentFragment();
+  gf.appendChild(glow(0.6,7.5,2.4,16,'#ffe7a8',.55));   // bedroom lamp
+  gf.appendChild(glow(0.45,21,4.7,26,'#ffedc2',.40));   // floor lamp
+  gf.appendChild(glow(3.4,15.6,3.0,18,'#fff0cf',.30));  // dining
+  gf.appendChild(glow(11.9,1.8,2.0,20,'#dfe7e6',.22));  // bath daylight
+  gf.appendChild(glow(11.5,16,3.4,20,'#fff1d2',.26));   // kitchen
+  svg.appendChild(gf);
+
+  /* ---------- ROOM LABELS ---------- */
+  function label(text,x,y,size,cls){
+    const p=P(x,y,0.02);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',p[0].toFixed(1)); t.setAttribute('y',p[1].toFixed(1));
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-size',size);
+    t.setAttribute('class',cls||'rlabel');
+    t.textContent=text;
+    return t;
+  }
+  const lf=document.createDocumentFragment();
+  lf.appendChild(label('CLOSET',2.6,1.6,11));
+  lf.appendChild(label('BATH',9.0,5.2,11));
+  lf.appendChild(label('BEDROOM',5.0,10.0,13));
+  lf.appendChild(label('KITCHEN',9.4,15.2,12));
+  lf.appendChild(label('LIVING',5.2,22.0,13));
+  lf.appendChild(label('OFFICE',9.4,25.6,11));
+  svg.appendChild(lf);
+
+  /* ---------- COMPASS (N up) ---------- */
+  svg.insertAdjacentHTML('beforeend', `
+    <g transform="translate(486,62)" class="compass">
+      <circle r="17" fill="none" stroke="#5b5346" stroke-width="1.2"/>
+      <path d="M0 -13 L4 4 L0 0 L-4 4 Z" fill="#caa56b"/>
+      <text x="0" y="-19" text-anchor="middle" font-size="9" fill="#a99c8b" font-family="DM Sans">N</text>
+    </g>`);
+})();
+</script>
+</body>
+</html>
